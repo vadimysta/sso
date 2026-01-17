@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:latest
+    container_name: sso_postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-sso}
+      TZ: "UTC"
+    ports:
+      - "5433:5432" # Expose on 5433 to avoid conflicts with local postgres
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-sso}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  migrations:
+    build:
+      context: ..
+      dockerfile: ./sso/Dockerfile
+    container_name: sso_migrations
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-sso}?sslmode=disable"
+    command: ["/app/migrator"]
+
+  sso:
+    build:
+      context: ..
+      dockerfile: ./sso/Dockerfile
+    container_name: sso_app
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    ports:
+      - "44044:44044"
+    environment:
+      CONFIG_PATH: "/app/config/local.yaml" # Path inside the container
+      # Override storage config from local.yaml with values from docker-compose
+      STORAGE_HOST: "postgres"
+      STORAGE_PORT: "5432"
+      STORAGE_USER: ${POSTGRES_USER:-postgres}
+      STORAGE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      STORAGE_DB_NAME: ${POSTGRES_DB:-sso}
+    command: ["/app/sso"]
+
+volumes:
+  postgres-data:

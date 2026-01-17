@@ -1,0 +1,22 @@
+# Git files
+.git
+.gitignore
+
+# Go modules
+sso/vendor/
+
+# IDE files
+.idea/
+.vscode/
+
+# Log files
+*.log
+*.log.*
+
+# Temp files
+tmp/
+temp/
+
+# OS files
+.DS_Store
+Thumbs.db

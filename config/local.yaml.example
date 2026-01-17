@@ -1,0 +1,12 @@
+env: "local"
+storage:
+  host: "localhost"
+  port: "5432"
+  user: "youruser"
+  password: "yourpassword"
+  db_name: "sso"
+grpc:
+  port: 44044
+  timeout: 1h
+auth:
+  token_ttl: 1h
